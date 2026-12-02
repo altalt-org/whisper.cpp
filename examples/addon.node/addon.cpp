@@ -1230,6 +1230,12 @@ VadContext::VadContext(const Napi::CallbackInfo& info)
             .ThrowAsJavaScriptException();
         return;
     }
+
+    // The LSTM state is allocated uninitialized and process() streams through
+    // whisper_vad_detect_speech_single_frame, which never clears it. On reused
+    // heap memory (Windows) a context started from garbage and returned ~0
+    // for all speech. Start every context from a cleared state.
+    whisper_vad_reset_state(vctx_);
 }
 
 VadContext::~VadContext() {
